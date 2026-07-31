@@ -144,10 +144,50 @@ pub struct OrchestratorFeatureToml {
     pub enabled: Option<bool>,
 }
 
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq, JsonSchema)]
+#[schemars(deny_unknown_fields)]
+pub struct CompactionConfig {
+    pub base_url: Option<String>,
+    pub model: Option<String>,
+}
+
+fn deserialize_compaction_config<'de, D>(
+    deserializer: D,
+) -> Result<Option<CompactionConfig>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let config = Option::<CompactionConfig>::deserialize(deserializer)?;
+    if let Some(config) = &config {
+        if config
+            .base_url
+            .as_ref()
+            .is_some_and(|value| value.trim().is_empty())
+        {
+            return Err(serde::de::Error::custom(
+                "compaction.base_url must not be empty",
+            ));
+        }
+        if config
+            .model
+            .as_ref()
+            .is_some_and(|value| value.trim().is_empty())
+        {
+            return Err(serde::de::Error::custom(
+                "compaction.model must not be empty",
+            ));
+        }
+    }
+    Ok(config)
+}
+
 /// Base config deserialized from ~/.codex/config.toml.
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, JsonSchema)]
 #[schemars(deny_unknown_fields)]
 pub struct ConfigToml {
+    /// Optional endpoint and model overrides for remote compaction.
+    #[serde(default, deserialize_with = "deserialize_compaction_config")]
+    pub compaction: Option<CompactionConfig>,
     /// Optional override of model selection.
     pub model: Option<String>,
     /// Review model override used by the `/review` feature.
@@ -1038,6 +1078,41 @@ command = "   "
             err.to_string().contains(
                 "model_providers.amazon-bedrock: provider auth.command must not be empty"
             )
+    #[test]
+    fn compaction_config_deserializes_partial_and_complete_tables() {
+        let model_only: ConfigToml = toml::from_str("[compaction]\nmodel = \"compact-model\"")
+            .expect("model-only compaction config should deserialize");
+        assert_eq!(
+            model_only.compaction,
+            Some(CompactionConfig {
+                base_url: None,
+                model: Some("compact-model".to_string()),
+            })
+        );
+
+        let complete: ConfigToml = toml::from_str(
+            "[compaction]\nbase_url = \"https://proxy.example/v1\"\nmodel = \"compact-model\"",
+        )
+        .expect("complete compaction config should deserialize");
+        assert_eq!(
+            complete.compaction,
+            Some(CompactionConfig {
+                base_url: Some("https://proxy.example/v1".to_string()),
+                model: Some("compact-model".to_string()),
+            })
+        );
+    }
+
+    #[test]
+    fn compaction_config_rejects_empty_values() {
+        let error = toml::from_str::<ConfigToml>(
+            "[compaction]\nbase_url = \"  \"\nmodel = \"compact-model\"",
+        )
+        .expect_err("blank compaction base URL should be rejected");
+        assert!(
+            error
+                .to_string()
+                .contains("compaction.base_url must not be empty")
         );
     }
 }
