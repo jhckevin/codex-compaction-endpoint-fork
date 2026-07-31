@@ -21,6 +21,7 @@ use codex_config::ResidencyRequirement;
 use codex_config::SandboxModeRequirement;
 use codex_config::Sourced;
 use codex_config::ThreadConfigLoader;
+use codex_config::config_toml::CompactionConfig;
 use codex_config::config_toml::ConfigLockfileToml;
 use codex_config::config_toml::ConfigToml;
 use codex_config::config_toml::DEFAULT_PROJECT_DOC_MAX_BYTES;
@@ -711,6 +712,9 @@ pub struct Config {
 
     /// Compact prompt override.
     pub compact_prompt: Option<String>,
+
+    /// Optional endpoint and model overrides for remote compaction.
+    pub compaction: Option<CompactionConfig>,
 
     /// Optional external notifier command. When set, Codex will spawn this
     /// program after each completed *turn* (i.e. when the agent finishes
@@ -4013,6 +4017,7 @@ impl Config {
             personality,
             developer_instructions,
             compact_prompt,
+            compaction: cfg.compaction,
             include_permissions_instructions,
             include_apps_instructions,
             include_collaboration_mode_instructions,

@@ -1,4 +1,5 @@
 use super::*;
+use codex_config::config_toml::CompactionConfig;
 use codex_model_provider_info::ModelProviderInfo;
 use codex_model_provider_info::WireApi;
 use codex_protocol::ResponseItemId;
@@ -283,7 +284,7 @@ fn should_use_remote_compact_task_for_azure_provider() {
         supports_standalone_web_search: false,
     };
 
-    assert!(should_use_remote_compact_task(&provider));
+    assert!(should_use_remote_compact_task(&provider, None));
 }
 #[tokio::test]
 async fn process_compacted_history_replaces_developer_messages() {
@@ -700,4 +701,32 @@ fn insert_initial_context_before_last_real_user_or_summary_keeps_compaction_last
         },
     ];
     assert_eq!(refreshed, expected);
+}
+
+#[test]
+fn explicit_compaction_config_enables_remote_for_custom_provider() {
+    let provider = ModelProviderInfo {
+        name: "Third Party".into(),
+        base_url: Some("https://proxy.example/v1".into()),
+        env_key: Some("OPENAI_API_KEY".into()),
+        env_key_instructions: None,
+        experimental_bearer_token: None,
+        auth: None,
+        aws: None,
+        wire_api: WireApi::Responses,
+        query_params: None,
+        http_headers: None,
+        env_http_headers: None,
+        request_max_retries: None,
+        stream_max_retries: None,
+        stream_idle_timeout_ms: None,
+        websocket_connect_timeout_ms: None,
+        requires_openai_auth: false,
+        supports_websockets: false,
+    };
+    assert!(!provider.supports_remote_compaction());
+    assert!(should_use_remote_compact_task(
+        &provider,
+        Some(&CompactionConfig::default()),
+    ));
 }

@@ -104,8 +104,11 @@ pub(crate) async fn build_compaction_initial_context(
     }
 }
 
-pub(crate) fn should_use_remote_compact_task(provider: &ModelProviderInfo) -> bool {
-    provider.supports_remote_compaction()
+pub(crate) fn should_use_remote_compact_task(
+    provider: &ModelProviderInfo,
+    compaction: Option<&codex_config::config_toml::CompactionConfig>,
+) -> bool {
+    compaction.is_some() || provider.supports_remote_compaction()
 }
 
 pub(crate) async fn run_inline_auto_compact_task(

@@ -1032,7 +1032,10 @@ async fn run_auto_compact(
         return Ok(());
     }
 
-    if should_use_remote_compact_task(turn_context.provider.info()) {
+    if should_use_remote_compact_task(
+        turn_context.provider.info(),
+        turn_context.config.compaction.as_ref(),
+    ) {
         if turn_context
             .config
             .features
