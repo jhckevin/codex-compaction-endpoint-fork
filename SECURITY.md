@@ -1,3 +1,7 @@
+<!-- Modified in 2026 by the codex-compaction-endpoint-fork project. -->
+
+> Fork-specific reports: after publication, use this repository's private GitHub Security Advisories. Do not send credentials or conversation data. The upstream OpenAI reporting information below remains applicable to upstream issues.
+
 # Security Policy
 
 Thank you for helping us keep Codex secure!

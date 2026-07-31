@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Third-party licenses</title>
+  <style>
+    body { font-family: sans-serif; max-width: 72rem; margin: 2rem auto; padding: 0 1rem; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: #f5f5f5; }
+  </style>
+</head>
+<body>
+  <h1>Third-party licenses</h1>
+  <p>Generated from the locked Cargo dependency graph by cargo-about.</p>
+  {{#each licenses}}
+    <section>
+      <h2 id="{{id}}">{{name}}</h2>
+      <p>Used by:</p>
+      <ul>
+      {{#each used_by}}
+        <li>{{crate.name}} {{crate.version}}</li>
+      {{/each}}
+      </ul>
+      <pre>{{text}}</pre>
+    </section>
+  {{/each}}
+</body>
+</html>
