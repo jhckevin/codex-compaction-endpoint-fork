@@ -1,3 +1,4 @@
+// Modified in 2026 by the codex-compaction-endpoint-fork project to support configurable compaction routing.
 use std::sync::Arc;
 use std::time::Instant;
 

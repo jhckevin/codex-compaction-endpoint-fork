@@ -1,3 +1,4 @@
+// Modified in 2026 by the codex-compaction-endpoint-fork project to support configurable compaction routing.
 use crate::config::edit::ConfigEdit;
 use crate::config::edit::ConfigEditsBuilder;
 use crate::path_utils::normalize_for_native_workdir;

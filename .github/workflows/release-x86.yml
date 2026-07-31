@@ -47,13 +47,18 @@ jobs:
       - name: Build
         shell: bash
         run: cargo build --locked --release --target "${{ matrix.target }}" -p codex-cli --bin codex
+      - name: Generate third-party license notices
+        shell: bash
+        run: |
+          cargo install --locked --features cli cargo-about --version 0.9.1
+          cargo about generate about.hbs > ../THIRD_PARTY_LICENSES.html
       - name: Package Linux
         if: runner.os == 'Linux'
         shell: bash
         run: |
           mkdir -p ../dist/linux
           cp "target/${{ matrix.target }}/release/codex" ../dist/linux/codex
-          cp ../README.md ../README_EN.md ../LICENSE ../dist/linux/
+          cp ../README.md ../README_EN.md ../LICENSE ../NOTICE ../MODIFICATIONS.md ../SECURITY.md ../THIRD_PARTY_LICENSES.html ../dist/linux/
           tar -C ../dist/linux -czf "../dist/${{ matrix.archive }}" .
       - name: Package Windows
         if: runner.os == 'Windows'
@@ -61,7 +66,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force ../dist/windows | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/codex.exe" ../dist/windows/codex.exe
-          Copy-Item ../README.md,../README_EN.md,../LICENSE ../dist/windows/
+          Copy-Item ../README.md,../README_EN.md,../LICENSE,../NOTICE,../MODIFICATIONS.md,../SECURITY.md,../THIRD_PARTY_LICENSES.html ../dist/windows/
           Compress-Archive -Path ../dist/windows/* -DestinationPath "../dist/${{ matrix.archive }}"
           Copy-Item "target/${{ matrix.target }}/release/codex.exe" ../dist/codex.exe
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
@@ -90,4 +95,4 @@ jobs:
         run: |
           cd dist
           sha256sum * > SHA256SUMS
-          gh release create "$TAG" * --repo "${{ github.repository }}"             --title "Codex CLI 0.146.0 Compaction Endpoint"             --notes "Based on OpenAI Codex CLI 0.146.0. Adds configurable compaction base_url and model. Includes Windows x64 portable and Linux x86_64 builds."
+          gh release create "$TAG" * --repo "${{ github.repository }}"             --title "Codex CLI 0.146.0 Compaction Endpoint"             --notes "Unofficial build based on OpenAI Codex CLI 0.146.0. Adds configurable compaction base_url, model, and isolated api_key_env authentication. Includes Windows x64 portable and Linux x86_64 builds, license notices, and checksums."

@@ -1,3 +1,5 @@
+<!-- Copyright 2026 jhckevin; SPDX-License-Identifier: Apache-2.0 -->
+
 # Codex Desktop 连接指南
 
 ## Windows 原生模式

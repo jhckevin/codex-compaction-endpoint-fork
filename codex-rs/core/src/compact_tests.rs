@@ -1,3 +1,4 @@
+// Modified in 2026 by the codex-compaction-endpoint-fork project to support configurable compaction routing.
 use super::*;
 use codex_config::config_toml::CompactionConfig;
 use codex_model_provider_info::ModelProviderInfo;
