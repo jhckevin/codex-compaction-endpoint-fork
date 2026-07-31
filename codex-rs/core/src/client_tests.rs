@@ -1,3 +1,4 @@
+// Modified in 2026 by the codex-compaction-endpoint-fork project to support configurable compaction routing.
 use super::AuthRequestTelemetryContext;
 use super::CompactConversationRequestSettings;
 use super::ModelClient;
@@ -900,11 +901,15 @@ fn compaction_route_overrides_only_configured_base_url_and_model() {
     let config = codex_config::config_toml::CompactionConfig {
         base_url: Some("https://compact.example/v1".to_string()),
         model: Some("compact-model".to_string()),
+        api_key_env: Some("COMPACTION_API_KEY".to_string()),
     };
     let (provider, model) =
-        super::resolve_compaction_route(provider, "session-model".to_string(), Some(&config));
+        super::resolve_compaction_route(provider, "session-model".to_string(), Some(&config))
+            .expect("cross-origin route with a separate key should resolve");
     assert_eq!(provider.base_url, "https://compact.example/v1");
     assert_eq!(model, "compact-model");
+    assert!(provider.headers.is_empty());
+    assert!(provider.query_params.is_none());
 }
 
 #[test]
@@ -917,7 +922,25 @@ fn compaction_route_inherits_unspecified_values() {
         provider,
         "session-model".to_string(),
         Some(&codex_config::config_toml::CompactionConfig::default()),
-    );
+    )
+    .expect("inherited route should resolve");
     assert_eq!(provider.base_url, "https://main.example/v1");
     assert_eq!(model, "session-model");
+}
+
+#[test]
+fn compaction_route_rejects_cross_origin_without_separate_key() {
+    let provider =
+        ModelProviderInfo::create_openai_provider(Some("https://main.example/v1".to_string()))
+            .to_api_provider(None)
+            .expect("provider should resolve");
+    let config = codex_config::config_toml::CompactionConfig {
+        base_url: Some("https://compact.example/v1".to_string()),
+        model: None,
+        api_key_env: None,
+    };
+    let error =
+        super::resolve_compaction_route(provider, "session-model".to_string(), Some(&config))
+            .expect_err("cross-origin route without a separate key must fail");
+    assert!(error.to_string().contains("compaction.api_key_env"));
 }

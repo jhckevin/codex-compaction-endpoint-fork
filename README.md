@@ -1,3 +1,5 @@
+<!-- Modified from OpenAI Codex 0.146.0 documentation in 2026; see MODIFICATIONS.md. -->
+
 # Codex CLI Compaction Endpoint
 
 [English](README_EN.md) · [上游说明](README_UPSTREAM.md)
@@ -14,6 +16,7 @@
 [compaction]
 base_url = "https://compact.example.com/v1"
 model = "gpt-5.6-mini"
+api_key_env = "COMPACTION_API_KEY"
 ```
 
 `base_url` 是 API 根地址，不要写完整的 `/responses/compact`。Codex 会按原有 Responses API 规范自动拼接 compact 路由。
@@ -23,10 +26,11 @@ model = "gpt-5.6-mini"
 | 未配置 `[compaction]` | 上游行为 | 当前会话模型 |
 | 空的 `[compaction]` | 主提供商 `base_url` | 当前会话模型 |
 | 只写 `model` | 主提供商 `base_url` | 指定模型 |
-| 只写 `base_url` | 指定端点 | 当前会话模型 |
-| 两项都写 | 指定端点 | 指定模型 |
+| 同源 `base_url` | 指定端点，可继承主认证 | 当前会话模型 |
+| 跨域 `base_url` | 必须同时设置 `api_key_env` | 当前会话模型 |
+| 完整配置 | 指定端点与独立 Bearer 密钥 | 指定模型 |
 
-认证、请求头、重试和超时继承当前主模型提供商；不会新增或保存第二份 API Key。显式配置 `[compaction]` 也会为兼容的第三方 Responses 提供商启用远程压缩。
+同源端点默认继承当前提供商认证、请求头、重试和超时。跨域端点不会收到主端点凭据，必须通过 `api_key_env` 显式读取独立 Bearer 密钥；设置该项后，也会清除继承的自定义请求头与查询参数。密钥只从环境变量读取，不写入配置文件。
 
 ## 常用配置
 
@@ -52,9 +56,16 @@ model = "gpt-5.6-mini"
 [compaction]
 base_url = "https://compact.example.com/v1"
 model = "gpt-5.6-mini"
+api_key_env = "COMPACTION_API_KEY"
 ```
 
-密钥请放在环境变量中，不要提交到仓库或公开截图。
+启动前设置环境变量：
+
+```powershell
+$env:COMPACTION_API_KEY = "your-compaction-api-key"
+```
+
+第三方压缩服务会收到待压缩的会话内容。只使用你信任的站点；密钥请放在环境变量中，不要提交到仓库或公开截图。
 
 ## 安装与普通使用
 
@@ -117,4 +128,4 @@ Release 只构建 Windows x86_64 和 Linux x86_64。
 
 ## 上游与许可
 
-基于 `rust-v0.146.0`。完整原始说明见 [README_UPSTREAM.md](README_UPSTREAM.md)，上游为 [openai/codex](https://github.com/openai/codex)。沿用 Apache-2.0 许可证。
+基于 `rust-v0.146.0`。完整原始说明见 [README_UPSTREAM.md](README_UPSTREAM.md)，上游为 [openai/codex](https://github.com/openai/codex)。本项目为非官方分支，与 OpenAI 无隶属或背书关系；“Codex”仅用于说明兼容来源。沿用 Apache-2.0，发行包包含 `LICENSE`、`NOTICE`、修改说明和第三方许可清单。

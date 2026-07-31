@@ -12,6 +12,7 @@ An OpenAI Codex CLI **0.146.0** compatibility extension adding a configurable re
 [compaction]
 base_url = "https://compact.example.com/v1"
 model = "gpt-5.6-mini"
+api_key_env = "COMPACTION_API_KEY"
 ```
 
 `base_url` is the API root, not the full `/responses/compact` URL. The route is appended using the existing Responses API convention.
@@ -21,10 +22,11 @@ model = "gpt-5.6-mini"
 | No table | Upstream behavior | Session model |
 | Empty table | Main provider URL | Session model |
 | Only `model` | Main provider URL | Configured model |
-| Only `base_url` | Configured URL | Session model |
-| Both | Configured URL | Configured model |
+| Same-origin `base_url` | Configured URL; main auth may be inherited | Session model |
+| Cross-origin `base_url` | Requires `api_key_env` | Session model |
+| Full configuration | Configured URL and separate Bearer key | Configured model |
 
-Authentication, headers, retries, and timeouts are inherited from the active provider. No second API key is stored. Explicit configuration enables remote compaction for compatible third-party providers.
+Same-origin endpoints inherit the active provider's authentication, headers, retries, and timeouts. Main-provider credentials are never forwarded across origins: a cross-origin endpoint must use `api_key_env`. When it is set, inherited custom headers and query parameters are cleared. Keys are read only from the environment.
 
 ## Example
 
@@ -39,10 +41,12 @@ env_key = "OPENAI_API_KEY"
 wire_api = "responses"
 
 [compaction]
+base_url = "https://compact.example.com/v1"
 model = "gpt-5.6-mini"
+api_key_env = "COMPACTION_API_KEY"
 ```
 
-Never commit real API keys.
+Set `COMPACTION_API_KEY` before launching Codex. A third-party compaction service receives the conversation content being compacted, so use only a service you trust. Never commit real API keys.
 
 ## Install
 
@@ -78,4 +82,4 @@ Only Windows x86_64 and Linux x86_64 releases are produced.
 
 ## Upstream and license
 
-Based on `rust-v0.146.0`. See [openai/codex](https://github.com/openai/codex) and [README_UPSTREAM.md](README_UPSTREAM.md). Apache-2.0.
+Based on `rust-v0.146.0`. See [openai/codex](https://github.com/openai/codex) and [README_UPSTREAM.md](README_UPSTREAM.md). This is an unofficial fork with no affiliation with or endorsement by OpenAI; “Codex” is used only to describe compatibility and origin. Apache-2.0. Release archives include `LICENSE`, `NOTICE`, modification notes, and third-party license notices.
