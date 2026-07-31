@@ -1,0 +1,93 @@
+name: release-x86
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v0.146.0-compaction.*"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_RELEASE_DEBUG: "0"
+  CARGO_PROFILE_RELEASE_STRIP: symbols
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            archive: codex-x86_64-unknown-linux-gnu.tar.gz
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            archive: codex-x86_64-pc-windows-msvc.zip
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: codex-rs
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e081816240890017053eacbb1bdf337761dc5582
+        with:
+          toolchain: "1.95.0"
+          targets: ${{ matrix.target }}
+      - name: Test configuration
+        shell: bash
+        run: cargo test --locked -p codex-config compaction_config --lib
+      - name: Test routing
+        shell: bash
+        run: cargo test --locked -p codex-core compaction_route_ --lib
+      - name: Build
+        shell: bash
+        run: cargo build --locked --release --target "${{ matrix.target }}" -p codex-cli --bin codex
+      - name: Package Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p ../dist/linux
+          cp "target/${{ matrix.target }}/release/codex" ../dist/linux/codex
+          cp ../README.md ../README_EN.md ../LICENSE ../dist/linux/
+          tar -C ../dist/linux -czf "../dist/${{ matrix.archive }}" .
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ../dist/windows | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/codex.exe" ../dist/windows/codex.exe
+          Copy-Item ../README.md,../README_EN.md,../LICENSE ../dist/windows/
+          Compress-Archive -Path ../dist/windows/* -DestinationPath "../dist/${{ matrix.archive }}"
+          Copy-Item "target/${{ matrix.target }}/release/codex.exe" ../dist/codex.exe
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/codex.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+          gh release create "$TAG" * --repo "${{ github.repository }}"             --title "Codex CLI 0.146.0 Compaction Endpoint"             --notes "Based on OpenAI Codex CLI 0.146.0. Adds configurable compaction base_url and model. Includes Windows x64 portable and Linux x86_64 builds."
