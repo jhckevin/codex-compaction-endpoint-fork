@@ -180,6 +180,7 @@ async fn compact_uses_bearer_after_agent_identity_session_fallback() -> anyhow::
         .compact_conversation_history(
             &prompt,
             &test_model_info(),
+            /*compaction*/ None,
             /*turn_state*/ None,
             CompactConversationRequestSettings {
                 effort: None,
@@ -888,4 +889,35 @@ async fn non_chatgpt_codex_endpoints_omit_attestation_generation() {
         None,
     );
     assert_eq!(attestation_calls.load(Ordering::Relaxed), 0);
+}
+
+#[test]
+fn compaction_route_overrides_only_configured_base_url_and_model() {
+    let provider =
+        ModelProviderInfo::create_openai_provider(Some("https://main.example/v1".to_string()))
+            .to_api_provider(None)
+            .expect("provider should resolve");
+    let config = codex_config::config_toml::CompactionConfig {
+        base_url: Some("https://compact.example/v1".to_string()),
+        model: Some("compact-model".to_string()),
+    };
+    let (provider, model) =
+        super::resolve_compaction_route(provider, "session-model".to_string(), Some(&config));
+    assert_eq!(provider.base_url, "https://compact.example/v1");
+    assert_eq!(model, "compact-model");
+}
+
+#[test]
+fn compaction_route_inherits_unspecified_values() {
+    let provider =
+        ModelProviderInfo::create_openai_provider(Some("https://main.example/v1".to_string()))
+            .to_api_provider(None)
+            .expect("provider should resolve");
+    let (provider, model) = super::resolve_compaction_route(
+        provider,
+        "session-model".to_string(),
+        Some(&codex_config::config_toml::CompactionConfig::default()),
+    );
+    assert_eq!(provider.base_url, "https://main.example/v1");
+    assert_eq!(model, "session-model");
 }

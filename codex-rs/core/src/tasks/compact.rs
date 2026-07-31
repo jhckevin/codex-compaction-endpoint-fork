@@ -38,7 +38,10 @@ impl SessionTask for CompactTask {
             return Ok(None);
         }
 
-        let result = if crate::compact::should_use_remote_compact_task(ctx.provider.info()) {
+        let result = if crate::compact::should_use_remote_compact_task(
+            ctx.provider.info(),
+            ctx.config.compaction.as_ref(),
+        ) {
             if ctx
                 .config
                 .features

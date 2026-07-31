@@ -63,6 +63,7 @@ use codex_api::auth_header_telemetry;
 use codex_api::build_session_headers;
 use codex_api::create_text_param_for_request;
 use codex_api::response_create_client_metadata;
+use codex_config::config_toml::CompactionConfig;
 use codex_http_client::ClientRouteClass;
 use codex_http_client::HttpClientFactory;
 use codex_login::AuthManager;
@@ -225,6 +226,20 @@ struct CurrentClientSetup {
     api_provider: ApiProvider,
     api_auth: SharedAuthProvider,
     agent_identity_telemetry: Option<AgentIdentityTelemetry>,
+}
+
+fn resolve_compaction_route(
+    mut provider: ApiProvider,
+    model: String,
+    compaction: Option<&CompactionConfig>,
+) -> (ApiProvider, String) {
+    if let Some(base_url) = compaction.and_then(|config| config.base_url.as_ref()) {
+        provider.base_url = base_url.clone();
+    }
+    let model = compaction
+        .and_then(|config| config.model.clone())
+        .unwrap_or(model);
+    (provider, model)
 }
 
 #[derive(Clone, Copy)]
@@ -552,6 +567,7 @@ impl ModelClient {
         &self,
         prompt: &Prompt,
         model_info: &ModelInfo,
+        compaction: Option<&CompactionConfig>,
         turn_state: Option<Arc<OnceLock<String>>>,
         settings: CompactConversationRequestSettings,
         session_telemetry: &SessionTelemetry,
@@ -562,8 +578,12 @@ impl ModelClient {
             return Ok(Vec::new());
         }
         let client_setup = self.current_client_setup().await?;
-        let transport =
-            self.build_api_transport(&client_setup.api_provider, RESPONSES_COMPACT_ENDPOINT)?;
+        let (api_provider, model) = resolve_compaction_route(
+            client_setup.api_provider,
+            model_info.slug.clone(),
+            compaction,
+        );
+        let transport = self.build_api_transport(&api_provider, RESPONSES_COMPACT_ENDPOINT)?;
         let request_telemetry = Self::build_request_telemetry(
             session_telemetry,
             AuthRequestTelemetryContext::new(
@@ -576,7 +596,7 @@ impl ModelClient {
             self.state.auth_env_telemetry.clone(),
         );
         let request = self.build_responses_request(
-            &client_setup.api_provider,
+            &api_provider,
             prompt,
             model_info,
             settings.effort,
@@ -585,7 +605,7 @@ impl ModelClient {
             responses_metadata,
         )?;
         let ResponsesApiRequest {
-            model,
+            model: _,
             instructions,
             mut input,
             tools,
@@ -627,13 +647,11 @@ impl ModelClient {
             extra_headers.insert(X_OAI_ATTESTATION_HEADER, header_value);
         }
         add_responses_lite_header(&mut extra_headers, model_info.use_responses_lite);
-        let compact_request_timeout = client_setup
-            .api_provider
+        let compact_request_timeout = api_provider
             .stream_idle_timeout
             .saturating_mul(COMPACT_REQUEST_TIMEOUT_IDLE_MULTIPLIER);
-        let client =
-            ApiCompactClient::new(transport, client_setup.api_provider, client_setup.api_auth)
-                .with_telemetry(Some(request_telemetry));
+        let client = ApiCompactClient::new(transport, api_provider, client_setup.api_auth)
+            .with_telemetry(Some(request_telemetry));
         let trace_attempt = compaction_trace.start_attempt(&payload);
         let result = client
             .compact_input(
