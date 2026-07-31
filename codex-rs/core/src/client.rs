@@ -1,3 +1,4 @@
+// Modified in 2026 by the codex-compaction-endpoint-fork project to support configurable compaction routing.
 //! Session- and turn-scoped helpers for talking to model provider APIs.
 //!
 //! `ModelClient` is intended to live for the lifetime of a Codex session and holds the stable
@@ -126,6 +127,7 @@ use codex_login::auth::AgentIdentityAuthPolicy;
 use codex_login::auth_env_telemetry::AuthEnvTelemetry;
 use codex_login::auth_env_telemetry::collect_auth_env_telemetry;
 use codex_model_provider::AgentIdentitySessionFallback;
+use codex_model_provider::BearerAuthProvider;
 use codex_model_provider::ProviderAuthScope;
 use codex_model_provider::SharedModelProvider;
 use codex_model_provider::create_model_provider;
@@ -232,14 +234,58 @@ fn resolve_compaction_route(
     mut provider: ApiProvider,
     model: String,
     compaction: Option<&CompactionConfig>,
-) -> (ApiProvider, String) {
+) -> Result<(ApiProvider, String)> {
     if let Some(base_url) = compaction.and_then(|config| config.base_url.as_ref()) {
+        let provider_url = reqwest::Url::parse(&provider.base_url).map_err(|error| {
+            CodexErr::InvalidRequest(format!(
+                "invalid active provider base URL '{}': {error}",
+                provider.base_url
+            ))
+        })?;
+        let compaction_url = reqwest::Url::parse(base_url).map_err(|error| {
+            CodexErr::InvalidRequest(format!("invalid compaction base URL '{base_url}': {error}"))
+        })?;
+        let has_separate_key = compaction
+            .and_then(|config| config.api_key_env.as_ref())
+            .is_some();
+        if provider_url.origin() != compaction_url.origin() && !has_separate_key {
+            return Err(CodexErr::InvalidRequest(
+                "cross-origin compaction.base_url requires compaction.api_key_env; main-provider credentials are never forwarded to another origin".to_string(),
+            ));
+        }
         provider.base_url = base_url.clone();
+    }
+    if compaction
+        .and_then(|config| config.api_key_env.as_ref())
+        .is_some()
+    {
+        provider.headers.clear();
+        provider.query_params = None;
     }
     let model = compaction
         .and_then(|config| config.model.clone())
         .unwrap_or(model);
-    (provider, model)
+    Ok((provider, model))
+}
+
+fn compaction_auth_provider(
+    inherited: SharedAuthProvider,
+    compaction: Option<&CompactionConfig>,
+) -> Result<SharedAuthProvider> {
+    let Some(env_name) = compaction.and_then(|config| config.api_key_env.as_deref()) else {
+        return Ok(inherited);
+    };
+    let api_key = std::env::var(env_name).map_err(|_| {
+        CodexErr::InvalidRequest(format!(
+            "compaction API key environment variable '{env_name}' is not set"
+        ))
+    })?;
+    if api_key.trim().is_empty() {
+        return Err(CodexErr::InvalidRequest(format!(
+            "compaction API key environment variable '{env_name}' is empty"
+        )));
+    }
+    Ok(Arc::new(BearerAuthProvider::new(api_key)))
 }
 
 #[derive(Clone, Copy)]
@@ -582,13 +628,17 @@ impl ModelClient {
             client_setup.api_provider,
             model_info.slug.clone(),
             compaction,
-        );
+        )?;
         let transport = self.build_api_transport(&api_provider, RESPONSES_COMPACT_ENDPOINT)?;
+        let uses_separate_auth = compaction
+            .and_then(|config| config.api_key_env.as_ref())
+            .is_some();
+        let api_auth = compaction_auth_provider(client_setup.api_auth.clone(), compaction)?;
         let request_telemetry = Self::build_request_telemetry(
             session_telemetry,
             AuthRequestTelemetryContext::new(
                 client_setup.auth.as_ref().map(CodexAuth::auth_mode),
-                client_setup.api_auth.as_ref(),
+                api_auth.as_ref(),
                 client_setup.agent_identity_telemetry.clone(),
                 PendingUnauthorizedRetry::default(),
             ),
@@ -643,14 +693,16 @@ impl ModelClient {
             Some(responses_metadata.session_id.to_string()),
             Some(responses_metadata.thread_id.to_string()),
         ));
-        if let Some(header_value) = self.generate_attestation_header_for().await {
+        if !uses_separate_auth
+            && let Some(header_value) = self.generate_attestation_header_for().await
+        {
             extra_headers.insert(X_OAI_ATTESTATION_HEADER, header_value);
         }
         add_responses_lite_header(&mut extra_headers, model_info.use_responses_lite);
         let compact_request_timeout = api_provider
             .stream_idle_timeout
             .saturating_mul(COMPACT_REQUEST_TIMEOUT_IDLE_MULTIPLIER);
-        let client = ApiCompactClient::new(transport, api_provider, client_setup.api_auth)
+        let client = ApiCompactClient::new(transport, api_provider, api_auth)
             .with_telemetry(Some(request_telemetry));
         let trace_attempt = compaction_trace.start_attempt(&payload);
         let result = client

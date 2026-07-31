@@ -1,3 +1,4 @@
+// Modified in 2026 by the codex-compaction-endpoint-fork project to support configurable compaction routing.
 //! Schema-heavy configuration TOML types used by Codex.
 
 use std::collections::BTreeMap;
@@ -149,6 +150,7 @@ pub struct OrchestratorFeatureToml {
 pub struct CompactionConfig {
     pub base_url: Option<String>,
     pub model: Option<String>,
+    pub api_key_env: Option<String>,
 }
 
 fn deserialize_compaction_config<'de, D>(
@@ -175,6 +177,15 @@ where
         {
             return Err(serde::de::Error::custom(
                 "compaction.model must not be empty",
+            ));
+        }
+        if config
+            .api_key_env
+            .as_ref()
+            .is_some_and(|value| value.trim().is_empty())
+        {
+            return Err(serde::de::Error::custom(
+                "compaction.api_key_env must not be empty",
             ));
         }
     }
@@ -1090,11 +1101,12 @@ command = "   "
             Some(CompactionConfig {
                 base_url: None,
                 model: Some("compact-model".to_string()),
+                api_key_env: None,
             })
         );
 
         let complete: ConfigToml = toml::from_str(
-            "[compaction]\nbase_url = \"https://proxy.example/v1\"\nmodel = \"compact-model\"",
+            "[compaction]\nbase_url = \"https://proxy.example/v1\"\nmodel = \"compact-model\"\napi_key_env = \"COMPACTION_API_KEY\"",
         )
         .expect("complete compaction config should deserialize");
         assert_eq!(
@@ -1102,6 +1114,7 @@ command = "   "
             Some(CompactionConfig {
                 base_url: Some("https://proxy.example/v1".to_string()),
                 model: Some("compact-model".to_string()),
+                api_key_env: Some("COMPACTION_API_KEY".to_string()),
             })
         );
     }
