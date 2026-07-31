@@ -1078,6 +1078,9 @@ command = "   "
             err.to_string().contains(
                 "model_providers.amazon-bedrock: provider auth.command must not be empty"
             )
+        );
+    }
+
     #[test]
     fn compaction_config_deserializes_partial_and_complete_tables() {
         let model_only: ConfigToml = toml::from_str("[compaction]\nmodel = \"compact-model\"")
