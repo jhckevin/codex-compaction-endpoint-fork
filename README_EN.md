@@ -4,6 +4,10 @@
 
 An OpenAI Codex CLI **0.146.0** compatibility extension adding a configurable remote compaction route for Responses API-compatible relays, reverse proxies, and dedicated compaction services.
 
+This project addresses a common relay pain point: Codex hard-codes recognition of providers allowed to use the native compaction endpoint, so compatible relays can implement native `/responses/compact` yet still remain unusable.
+
+It can also connect to Codex Desktop through `app-server` mode and serve as its compatible backend.
+
 > Not an official OpenAI distribution. It stays close to upstream 0.146.0 except for this extension.
 
 ## Configuration

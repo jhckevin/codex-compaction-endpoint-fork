@@ -6,6 +6,10 @@
 
 这是基于 OpenAI Codex CLI **0.146.0** 的兼容扩展，为 OpenAI Responses API 兼容中转站、反向代理或独立压缩服务增加可配置的远程上下文压缩路由。
 
+本项目用于解决一个常见痛点：Codex 对可使用原生 compaction 端点的指定供应商存在硬编码识别，导致兼容中转站即使实现了原生 `/responses/compact`，也无法被正常调用。
+
+它还可通过 `app-server` 模式连接 Codex Desktop，作为 Codex Desktop 的兼容后端使用。
+
 > 非 OpenAI 官方发行版。除下述 compaction 扩展外，尽量保持与上游 0.146.0 一致。
 
 ## 新增功能
