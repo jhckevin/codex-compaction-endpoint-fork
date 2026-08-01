@@ -32,9 +32,6 @@ jobs:
           - os: windows-2025
             target: x86_64-pc-windows-msvc
             archive: codex-x86_64-pc-windows-msvc.zip
-          - os: windows-2025
-            target: i686-pc-windows-msvc
-            archive: codex-i686-pc-windows-msvc.zip
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -81,8 +78,7 @@ jobs:
           Copy-Item "target/${{ matrix.target }}/release/codex.exe" "$packageDir/codex.exe"
           Copy-Item ../README.md,../README_EN.md,../LICENSE,../NOTICE,../MODIFICATIONS.md,../SECURITY.md,../THIRD_PARTY_LICENSES.html $packageDir
           Compress-Archive -Path "$packageDir/*" -DestinationPath "../dist/${{ matrix.archive }}"
-          Copy-Item "target/${{ matrix.target }}/release/codex.exe" "../dist/codex-${{ matrix.target }}.exe"
-          if ("${{ matrix.target }}" -eq "x86_64-pc-windows-msvc") { Copy-Item "target/${{ matrix.target }}/release/codex.exe" ../dist/codex.exe }
+          Copy-Item "target/${{ matrix.target }}/release/codex.exe" ../dist/codex.exe
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
         with:
           name: ${{ matrix.target }}
@@ -90,7 +86,6 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
             dist/codex.exe
-            dist/codex-*.exe
           if-no-files-found: error
 
   release:
@@ -110,4 +105,4 @@ jobs:
         run: |
           cd dist
           sha256sum * > SHA256SUMS
-          gh release create "$TAG" * --repo "${{ github.repository }}"             --title "Codex CLI 0.146.0 Compaction Endpoint"             --notes "Unofficial build based on OpenAI Codex CLI 0.146.0. Adds configurable compaction base_url, model, and isolated api_key_env authentication. Includes Windows x64, Windows 32-bit x86, and Linux x86_64 builds, license notices, and checksums."
+          gh release create "$TAG" * --repo "${{ github.repository }}"             --title "Codex CLI 0.146.0 Compaction Endpoint"             --notes "Unofficial build based on OpenAI Codex CLI 0.146.0. Adds configurable compaction base_url, model, and isolated api_key_env authentication. Includes Windows x64 and Linux x86_64 builds, license notices, and checksums."

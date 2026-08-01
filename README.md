@@ -77,8 +77,6 @@ $env:COMPACTION_API_KEY = "your-compaction-api-key"
 
 Windows x64：将 `codex.exe` 放入 `%LOCALAPPDATA%\Programs\codex-compaction`，然后运行：
 
-Windows 32 位 x86：下载 `codex-i686-pc-windows-msvc.zip`；压缩包内同样提供 `codex.exe`。
-
 ```powershell
 & "$env:LOCALAPPDATA\Programs\codex-compaction\codex.exe" --version
 $env:OPENAI_API_KEY = "your-api-key"

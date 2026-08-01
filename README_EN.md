@@ -54,7 +54,7 @@ Set `COMPACTION_API_KEY` before launching Codex. A third-party compaction servic
 
 ## Install
 
-Download the archive for your platform from [Releases](../../releases). Windows builds are provided for x64 and 32-bit x86 (`i686-pc-windows-msvc`).
+Download the archive for your platform from [Releases](../../releases). Windows builds are provided for x64.
 
 On Linux:
 
@@ -84,7 +84,7 @@ cargo test --locked -p codex-core compaction_route_ --lib
 cargo build --locked --release -p codex-cli --bin codex
 ```
 
-Windows x86_64, Windows 32-bit x86, and Linux x86_64 releases are produced.
+Windows x86_64 and Linux x86_64 releases are produced.
 
 ## Upstream and license
 
