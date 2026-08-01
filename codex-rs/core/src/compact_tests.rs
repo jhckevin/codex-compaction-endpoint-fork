@@ -724,6 +724,7 @@ fn explicit_compaction_config_enables_remote_for_custom_provider() {
         websocket_connect_timeout_ms: None,
         requires_openai_auth: false,
         supports_websockets: false,
+        supports_standalone_web_search: false,
     };
     assert!(!provider.supports_remote_compaction());
     assert!(should_use_remote_compact_task(
