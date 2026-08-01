@@ -15,7 +15,7 @@ It can also connect to Codex Desktop through `app-server` mode and serve as its 
 ```toml
 [compaction]
 base_url = "https://compact.example.com/v1"
-model = "gpt-5.6-mini"
+model = "gpt-5.6-terra-openai-compact"
 api_key_env = "COMPACTION_API_KEY"
 ```
 
@@ -46,7 +46,7 @@ wire_api = "responses"
 
 [compaction]
 base_url = "https://compact.example.com/v1"
-model = "gpt-5.6-mini"
+model = "gpt-5.6-terra-openai-compact"
 api_key_env = "COMPACTION_API_KEY"
 ```
 
@@ -54,7 +54,9 @@ Set `COMPACTION_API_KEY` before launching Codex. A third-party compaction servic
 
 ## Install
 
-Download an x86_64 archive from [Releases](../../releases). On Linux:
+Download the archive for your platform from [Releases](../../releases). Windows builds are provided for x64 and 32-bit x86 (`i686-pc-windows-msvc`).
+
+On Linux:
 
 ```bash
 tar -xzf codex-x86_64-unknown-linux-gnu.tar.gz
@@ -82,7 +84,7 @@ cargo test --locked -p codex-core compaction_route_ --lib
 cargo build --locked --release -p codex-cli --bin codex
 ```
 
-Only Windows x86_64 and Linux x86_64 releases are produced.
+Windows x86_64, Windows 32-bit x86, and Linux x86_64 releases are produced.
 
 ## Upstream and license
 

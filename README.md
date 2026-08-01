@@ -19,7 +19,7 @@
 ```toml
 [compaction]
 base_url = "https://compact.example.com/v1"
-model = "gpt-5.6-mini"
+model = "gpt-5.6-terra-openai-compact"
 api_key_env = "COMPACTION_API_KEY"
 ```
 
@@ -51,7 +51,7 @@ env_key = "OPENAI_API_KEY"
 wire_api = "responses"
 
 [compaction]
-model = "gpt-5.6-mini"
+model = "gpt-5.6-terra-openai-compact"
 ```
 
 独立压缩端点：
@@ -59,7 +59,7 @@ model = "gpt-5.6-mini"
 ```toml
 [compaction]
 base_url = "https://compact.example.com/v1"
-model = "gpt-5.6-mini"
+model = "gpt-5.6-terra-openai-compact"
 api_key_env = "COMPACTION_API_KEY"
 ```
 
@@ -73,9 +73,11 @@ $env:COMPACTION_API_KEY = "your-compaction-api-key"
 
 ## 安装与普通使用
 
-从 [Releases](../../releases) 下载 x86_64 包。
+从 [Releases](../../releases) 下载对应平台的包。
 
 Windows x64：将 `codex.exe` 放入 `%LOCALAPPDATA%\Programs\codex-compaction`，然后运行：
+
+Windows 32 位 x86：下载 `codex-i686-pc-windows-msvc.zip`；压缩包内同样提供 `codex.exe`。
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\codex-compaction\codex.exe" --version
