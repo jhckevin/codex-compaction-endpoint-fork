@@ -3,6 +3,10 @@ name: release-x86
 on:
   workflow_dispatch:
   push:
+    branches:
+      - "main"
+    paths:
+      - ".github/workflows/release-x86.yml"
     tags:
       - "v0.146.0-compaction.*"
 
@@ -79,7 +83,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     steps:
@@ -90,7 +94,7 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.146.0-compaction.2' }}
         shell: bash
         run: |
           cd dist
